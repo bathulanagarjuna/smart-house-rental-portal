@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Smart Rental Portal</title>
+<style>
+/* ---------- base ---------- */
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif}
+body{background:#f5f7fa;color:#333;min-height:100vh;}
+header{background:#0077cc;color:#fff;padding:15px;text-align:center;font-size:1.5rem;position:sticky;top:0;z-index:120;}
+.container{padding:20px;}
+.hidden{display:none;}
+.btn{padding:10px 15px;border:none;border-radius:6px;cursor:pointer;}
+.btn-primary{background:#0077cc;color:#fff;}
+.btn-danger{background:#e74c3c;color:#fff;}
+.btn-secondary{background:#888;color:#fff;}
+.login-box{max-width:380px;margin:60px auto;background:#fff;padding:25px;border-radius:12px;box-shadow:0 3px 10px rgba(0,0,0,0.2);}
+.login-box h2{margin-bottom:15px;text-align:center;}
+.login-box input,.login-box select, .login-box textarea{width:100%;padding:10px;margin:8px 0;border:1px solid #ccc;border-radius:6px;}
+nav{display:flex;justify-content:space-between;background:#0077cc;color:#fff;padding:10px;position:sticky;top:0;flex-wrap:wrap;z-index:110;}
+
+
+/* ---------- cards & lists (2 columns) ---------- */
+.house-list{display:grid;grid-template-columns:repeat(2,1fr);gap:15px;} /* 2 columns desktop */
+.card{background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,0.15);display:flex;flex-direction:column;cursor:pointer;transition:0.2s;padding:8px;}
+.card:hover{transform:translateY(-4px);}
+.card img{width:100%;height:200px;object-fit:cover;border-radius:6px;display:block;}
+.card-content{padding:8px;flex:1;display:flex;flex-direction:column;gap:6px;}
+.card-content h3{margin-bottom:2px;font-size:1.05rem;}
+.card-content p{flex:1;font-size:0.9rem;color:#555;margin:2px 0;}
+.card-footer{display:flex;justify-content:space-between;align-items:center;padding:8px;gap:6px;flex-wrap:wrap;}
+.search-bar{display:flex;margin:10px 0;gap:8px;align-items:center;}
+.search-bar input{flex:1;padding:10px;border:1px solid #ccc;border-radius:6px;}
+.search-bar button{padding:10px;border:none;background:#0077cc;color:#fff;border-radius:6px;cursor:pointer;}
+.filters{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0;}
+.filters select{padding:8px;border:1px solid #ccc;border-radius:6px;}
+.favorites{color:#e74c3c;font-size:1.2rem;cursor:pointer;}
+.status-available{color:green;font-weight:bold;}
+.status-booked{color:orange;font-weight:bold;}
+.status-closed{color:red;font-weight:bold;}
+
+
+/* ---------- modal (house details) ---------- */
+.modal{display:none;position:fixed;z-index:200;left:0;top:0;width:100%;height:100%;overflow:auto;background:rgba(0,0,0,0.8);}
+.modal-content{background:#fff;margin:50px auto;padding:20px;border-radius:12px;max-width:700px;position:relative;}
+.modal-content img{width:100%;margin-bottom:10px;}
+.modal-content h3{margin-bottom:5px;}
+.close{position:absolute;right:15px;top:10px;font-size:1.5rem;color:#333;cursor:pointer;}
+.request-list{margin-top:10px;padding:10px;border:1px solid #ccc;border-radius:6px;background:#f9f9f9;}
+.fav-page-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+.fav-page-header h3{margin:0;}
+.fav-back{cursor:pointer;font-size:1.5rem;color:#e74c3c;}
+
+
+/* preview thumbnails in owner */
+#imagePreview{display:flex;gap:5px;margin-bottom:8px;flex-wrap:wrap;}
+#imagePreview div{position:relative;display:inline-block;}
+#imagePreview img{width:60px;height:60px;object-fit:cover;border-radius:6px;}
+#imagePreview span{
+  position:absolute;
+  top:2px;
+  right:6px;
+  color:#fff;
+  background:rgba(0,0,0,0.6);
+  border-radius:50%;
+  cursor:pointer;
+  font-weight:bold;
+  user-select:none;
+  padding:0 6px;
+  font-size:1.2rem;
+  line-height:1;
+  transition: background 0.2s ease;
+}
+#imagePreview span:hover{ background:rgba(0,0,0,0.9); }
+
+
+/* ---------- login page background ---------- */
+#loginPage {
+  min-height:calc(100vh - 60px);
+  position:relative;
+  background-image: url('https://www.bhg.com/thmb/TD9qUnFen4PBLDuB2hn9yhGXPv8=/1866x0/filters:no_upscale():strip_icc()/white-house-a-frame-section-c0a4a3b3-e722202f114e4aeea4370af6dbb4312b.jpg'); /* change filename if needed */
+  background-size:cover;
+  background-position:center;
+  padding:40px 20px;
+}
+/* overlay to keep forms readable */
+#loginPage::before{
+  content: "";
+  position: absolute;
+  left:0;right:0;top:0;bottom:0;
+  background: rgba(0,0,0,0.35);
+  z-index:0;
+  pointer-events:none;
+}
+#loginPage > .login-box, #loginPage > .login-box + .login-box {
+  position: relative;
+  z-index: 2;
+}
+
+
+/* ---------- image viewer full-screen page ---------- */
+#imageViewerPage {
+  position:fixed;
+  inset:0;
+  background:#000;
+  color:#fff;
+  display:none;
+  z-index:300;
+  align-items:center;
+  justify-content:center;
+  flex-direction:column;
+  padding:20px;
+}
+#imageViewerPage .viewer-top {
+  width:100%;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  max-width:1200px;
+  margin-bottom:10px;
+}
+#imageViewerPage .viewer-top .meta { font-size:1rem; }
+#imageViewerPage .viewer-img {
+  max-width:1200px;
+  width:100%;
+  max-height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+#imageViewerPage img.viewer-full {
+  max-width:100%;
+  max-height:78vh;
+  object-fit:contain;
+  border-radius:6px;
+  box-shadow:0 10px 30px rgba(0,0,0,0.6);
+}
+#imageViewerPage .viewer-controls {
+  margin-top:12px;
+  display:flex;
+  gap:8px;
+  align-items:center;
+  justify-content:center;
+}
+
+
+/* navigation buttons */
+.viewer-btn{background:rgba(255,255,255,0.08);color:#fff;border:1px solid rgba(255,255,255,0.15);padding:10px 14px;border-radius:8px;cursor:pointer;}
+.viewer-btn:hover{background:rgba(255,255,255,0.12);}
+
+
+/* ---------- responsive adjustments ---------- */
+@media (max-width:900px){
+  .house-list{grid-template-columns:repeat(1,1fr);} /* single column on small screens */
+}
+@media (max-width:600px){
+  nav{flex-direction:column;}
+  .search-bar{flex-direction:column;}
+  .login-box{margin:30px 10px;}
+  #imageViewerPage .viewer-top{padding:0 10px;}
+}
+</style>
+</head>
+<body>
+
+
+<header>🏠 Smart House Rental Portal</header>
+
+
+<!-- LOGIN PAGE (with background image) -->
+<div id="loginPage" class="container">
+  <!-- Main Login box -->
+  <div class="login-box" id="loginBox">
+    <h2>Login</h2>
+    <label>Login as:</label>
+    <select id="loginType">
+      <option value="searcher">Searcher</option>
+      <option value="owner">Owner</option>
+    </select>
+    <input type="text" id="username" placeholder="Enter username" />
+    <!-- email removed from login as requested -->
+    <input type="password" id="password" placeholder="Password" />
+    <button class="btn btn-primary" onclick="login()">Login</button>
+    <div style="margin:10px 0 0;font-size:0.92rem;">
+      <span>New user?</span> <a href="#" onclick="showRegister()">Register</a>
+    </div>
+  </div>
+
+
+  <!-- Register box (kept with email) -->
+  <div class="login-box hidden" id="registerBox">
+    <h2>Register</h2>
+    <label>Register as:</label>
+    <select id="regType">
+      <option value="searcher">Searcher</option>
+      <option value="owner">Owner</option>
+    </select>
+    <input type="text" id="regUsername" placeholder="Enter username" />
+    <input type="email" id="regEmail" placeholder="Enter email" />
+    <input type="password" id="regPassword" placeholder="Password (min 6 chars)" />
+    <button class="btn btn-primary" onclick="register()">Register</button>
+    <div style="margin:10px 0 0;font-size:0.92rem;">
+      <a href="#" onclick="showLogin()">Back to Login</a>
+    </div>
+  </div>
+</div>
+
+
+<!-- SEARCHER DASHBOARD -->
+<div id="searcherPage" class="hidden">
+  <div class="container">
+    <div class="search-bar">
+      <input type="text" id="searchInput" placeholder="Search by location, keyword or price..." onkeyup="renderHouses()" />
+      <button onclick="renderHouses()">🔍</button>
+      <button onclick="voiceSearch()">🎤</button>
+      <select id="categorySelect" onchange="renderHouses()">
+        <option value="all">All Status</option>
+        <option value="available">Available</option>
+        <option value="booked">Booked</option>
+        <option value="closed">Closed</option>
+      </select>
+      <select id="sortPrice" onchange="renderHouses()">
+        <option value="">Sort by Price</option>
+        <option value="low">Low → High</option>
+        <option value="high">High → Low</option>
+      </select>
+      <span class="favorites" onclick="showFavorites()">❤️ Favorites</span>
+      <button onclick="logout()">Logout</button>
+    </div>
+
+
+    <!-- Houses displayed as 2-column grid -->
+    <div id="houseList" class="house-list"></div>
+
+
+    <!-- FAVORITES PAGE (overlay within searcher page) -->
+    <div id="favPage" class="hidden">
+      <div class="fav-page-header">
+        <h3>❤️ Your Favorites</h3>
+        <span class="fav-back" onclick="hideFavorites()">✖</span>
+      </div>
+      <div id="favList" class="house-list"></div>
+    </div>
+  </div>
+</div>
+
+
+<!-- OWNER DASHBOARD -->
+<div id="ownerPage" class="hidden">
+  <nav>
+    <button onclick="showOwnerForm()">Add House</button>
+    <button onclick="logout()">Logout</button>
+  </nav>
+  <div class="container">
+    <h2>Your Houses</h2>
+    <div id="ownerList" class="house-list"></div>
+    <div id="ownerForm" class="hidden login-box">
+      <h3>Add/Edit House</h3>
+      <input type="hidden" id="editHouseId" />
+      <input type="text" id="houseTitle" placeholder="House Title" />
+      <input type="text" id="houseLocation" placeholder="Location" />
+      <input type="number" id="housePrice" placeholder="Price" />
+      <textarea id="houseDesc" placeholder="Description" rows="3"></textarea>
+      <select id="houseStatus">
+        <option value="available">Available</option>
+        <option value="booked">Booked</option>
+        <option value="closed">Closed</option>
+      </select>
+      <!-- Multiple files upload enabled -->
+      <label>Upload Image(s):</label>
+      <input type="file" id="houseFileImage" accept="image/*" multiple onchange="previewAndUploadImages(this)" />
+      <div id="imagePreview"></div>
+      <button class="btn btn-primary" onclick="saveHouse()">Save House</button>
+    </div>
+
+
+    <h3>Requests Received</h3>
+    <div id="requestList"></div>
+  </div>
+</div>
+
+
+<!-- HOUSE DETAILS MODAL (keeps same behavior) -->
+<div id="houseModal" class="modal">
+  <div class="modal-content">
+    <span class="close" onclick="closeModal()">&times;</span>
+    <div id="modalImages"></div>
+    <h3 id="modalTitle"></h3>
+    <p id="modalLocation"></p>
+    <p id="modalPrice"></p>
+    <p id="modalDesc"></p>
+    <p id="modalStatus"></p>
+    <button class="btn btn-primary" id="rentBtn"></button>
+    <button class="btn btn-secondary" id="directionBtn">Get Directions</button>
+  </div>
+</div>
+
+
+<!-- FULL-SCREEN IMAGE VIEWER PAGE -->
+<div id="imageViewerPage" class="hidden">
+  <div class="viewer-top">
+    <div class="meta" id="viewerMeta"></div>
+    <div>
+      <button class="viewer-btn" onclick="exitImageViewer()">Back</button>
+    </div>
+  </div>
+  <div class="viewer-img">
+    <img id="viewerFullImg" class="viewer-full" src="" alt="image preview" />
+  </div>
+  <div class="viewer-controls">
+    <button class="viewer-btn" onclick="prevViewerImage()">Previous</button>
+    <button class="viewer-btn" onclick="nextViewerImage()">Next</button>
+  </div>
+</div>
+
+
+<script>
+/* ---------- State ---------- */
+let currentUser = {},
+  favorites = [],
+  houses = [], // houses added by owners; persisted not implemented beyond runtime (keeps original behavior)
+  uploadedImages = []; // temporary storage for uploads (data URLs)
+
+
+let viewerState = {
+  houseId: null,
+  images: [],
+  index: 0
+};
+
+
+/* ---------- LOGIN & REGISTER ---------- */
+function showRegister() {
+  document.getElementById("loginBox").classList.add("hidden");
+  document.getElementById("registerBox").classList.remove("hidden");
+}
+function showLogin() {
+  document.getElementById("registerBox").classList.add("hidden");
+  document.getElementById("loginBox").classList.remove("hidden");
+}
+function getUsers() {
+  return JSON.parse(localStorage.getItem("portalUsers") || "[]");
+}
+function saveUsers(users) {
+  localStorage.setItem("portalUsers", JSON.stringify(users));
+}
+function register() {
+  let type = document.getElementById("regType").value;
+  let name = document.getElementById("regUsername").value.trim();
+  let email = document.getElementById("regEmail").value.trim();
+  let pwd = document.getElementById("regPassword").value;
+  if (!name || !email || !pwd || pwd.length < 6 || !email.match(/^[\w.-]+@[a-zA-Z\d.-]+\.[a-zA-Z]{2,}$/)) {
+    return alert("Fill all fields with valid email and password (min 6 chars).");
+  }
+  let users = getUsers();
+  if (users.some((u) => u.email === email)) return alert("Email already registered.");
+  users.push({ type, name, email, password: pwd });
+  saveUsers(users);
+  alert("Registered! Please log in using username + password.");
+  showLogin();
+}
+function login() {
+  let type = document.getElementById("loginType").value;
+  let name = document.getElementById("username").value.trim();
+  let pwd = document.getElementById("password").value;
+  let users = getUsers();
+  // login by username + password + role
+  let found = users.find((u) => u.type === type && u.name === name && u.password === pwd);
+  if (!found) {
+    alert("Invalid login, please check username and password (and role).");
+    return;
+  }
+  currentUser = { type: found.type, name: found.name, email: found.email };
+  document.getElementById("loginPage").classList.add("hidden");
+  if (type === "searcher") {
+    document.getElementById("searcherPage").classList.remove("hidden");
+    renderHouses();
+  } else {
+    document.getElementById("ownerPage").classList.remove("hidden");
+    renderOwnerHouses();
+    renderOwnerRequests();
+  }
+}
+function logout() {
+  // clear UI and return to login
+  document.getElementById("searcherPage").classList.add("hidden");
+  document.getElementById("ownerPage").classList.add("hidden");
+  document.getElementById("imageViewerPage").classList.add("hidden");
+  document.getElementById("loginPage").classList.remove("hidden");
+  showLogin();
+}
+
+
+/* ---------- RENDER HOUSES (Searcher) ---------- */
+function renderHouses() {
+  document.getElementById("houseList").innerHTML = "";
+  document.getElementById("favPage").classList.add("hidden");
+  let filter = document.getElementById("categorySelect").value;
+  let sort = document.getElementById("sortPrice").value;
+  let q = document.getElementById("searchInput").value.toLowerCase();
+
+
+  let filtered = houses.filter(
+    (h) =>
+      (filter === "all" || h.status === filter) &&
+      (h.title.toLowerCase().includes(q) ||
+       h.location.toLowerCase().includes(q) ||
+       h.price.toString().includes(q))
+  );
+  if (sort === "low") filtered.sort((a, b) => a.price - b.price);
+  if (sort === "high") filtered.sort((a, b) => b.price - a.price);
+
+
+  filtered.forEach((h) => {
+    let statusColor = h.status === "available" ? "status-available" : h.status === "booked" ? "status-booked" : "status-closed";
+    let heart = favorites.includes(h.id) ? "❤️" : "";
+    let card = document.createElement("div");
+    card.className = "card";
+
+
+    // Build card HTML but attach click handlers separately for image vs card body
+    card.innerHTML = `
+      <div style="position:relative;">
+        <img src="${h.images && h.images.length ? h.images[0] : ''}" alt="${h.title}" />
+      </div>
+      <p style="font-size:0.9rem;color:#555;margin:6px 0 0 0;padding:0 8px;">${h.desc}</p>
+      <div class="card-content">
+        <h3>${h.title} ${heart}</h3>
+        <p>📍 ${h.location}</p>
+        <p>💰 Rs.${h.price}</p>
+        <p class="${statusColor}">Status: ${h.status}</p>
+      </div>
+      <div class="card-footer">
+        <span class="favorites" title="Toggle favorite"> ${favorites.includes(h.id) ? '❤️' : '🤍'} </span>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-primary">Rent Now</button>
+          <button class="btn btn-secondary">Directions</button>
+        </div>
+      </div>
+    `;
+
+
+    // clicking the overall card opens modal (details)
+    card.addEventListener('click', () => openModal(h.id));
+
+
+    // image click -> open full-screen viewer (stop propagation so modal doesn't open)
+    let img = card.querySelector('img');
+    img.style.cursor = 'pointer';
+    img.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      // open viewer on the clicked image (index 0)
+      openImageViewer(h.id, 0);
+    });
+
+
+    // favorite click (stop propagation)
+    let favSpan = card.querySelector('.favorites');
+    favSpan.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      toggleFav(h.id);
+    });
+
+
+    // Rent Now button
+    let rentBtn = card.querySelector('.btn-primary');
+    rentBtn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      rentNow(h.id);
+    });
+
+
+    // Directions button
+    let dirBtn = card.querySelector('.btn-secondary');
+    dirBtn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      openDirections(h.location);
+    });
+
+
+    document.getElementById("houseList").appendChild(card);
+  });
+}
+
+
+/* ---------- Favorites ---------- */
+function toggleFav(id) {
+  favorites.includes(id) ? (favorites = favorites.filter((f) => f !== id)) : favorites.push(id);
+  renderHouses();
+}
+function showFavorites() {
+  document.getElementById("houseList").innerHTML = "";
+  document.getElementById("favPage").classList.remove("hidden");
+  let list = document.getElementById("favList");
+  list.innerHTML = "";
+  favorites.forEach((id) => {
+    let h = houses.find((x) => x.id === id);
+    if (!h) return;
+    let statusColor = h.status === "available" ? "status-available" : h.status === "booked" ? "status-booked" : "status-closed";
+    let card = document.createElement("div");
+    card.className = "card";
+    card.innerHTML = `
+      <div style="position:relative;">
+        <img src="${h.images && h.images.length ? h.images[0] : ''}" alt="${h.title}" />
+      </div>
+      <div class="card-content">
+        <h3>${h.title} ❤️</h3>
+        <p>📍 ${h.location}</p>
+        <p>💰 Rs.${h.price}</p>
+        <p class="${statusColor}">Status: ${h.status}</p>
+      </div>
+      <div class="card-footer">
+        <span class="favorites">❤️</span>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-primary">Rent Now</button>
+          <button class="btn btn-secondary">Directions</button>
+        </div>
+      </div>
+    `;
+    // Image click -> viewer
+    let img = card.querySelector('img');
+    img.style.cursor = 'pointer';
+    img.addEventListener('click', (ev) => { ev.stopPropagation(); openImageViewer(h.id, 0); });
+
+
+    // Rent & Directions
+    card.querySelector('.btn-primary').addEventListener('click', (ev) => { ev.stopPropagation(); rentNow(h.id); });
+    card.querySelector('.btn-secondary').addEventListener('click', (ev) => { ev.stopPropagation(); openDirections(h.location); });
+
+
+    // favorite toggle
+    card.querySelector('.favorites').addEventListener('click', (ev) => { ev.stopPropagation(); toggleFav(h.id); showFavorites(); });
+
+
+    list.appendChild(card);
+  });
+}
+function hideFavorites() {
+  renderHouses();
+}
+
+
+/* ---------- Modal (house details) ---------- */
+function openModal(id) {
+  let h = houses.find((x) => x.id === id);
+  if (!h) return;
+  document.getElementById("houseModal").style.display = "block";
+  let imgs = document.getElementById("modalImages");
+  imgs.innerHTML = "";
+  // show thumbnails in modal; clicking them opens full-screen viewer
+  h.images.forEach((src, idx) => {
+    let im = document.createElement('img');
+    im.src = src;
+    im.style.width = '100%';
+    im.style.marginBottom = '8px';
+    im.style.cursor = 'pointer';
+    im.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      openImageViewer(h.id, idx);
+    });
+    imgs.appendChild(im);
+  });
+  document.getElementById("modalTitle").innerText = h.title;
+  document.getElementById("modalLocation").innerText = "📍 " + h.location;
+  document.getElementById("modalPrice").innerText = "💰 Rs." + h.price;
+  document.getElementById("modalDesc").innerText = h.desc;
+  document.getElementById("modalStatus").innerText = "Status: " + h.status;
+  let rentBtn = document.getElementById("rentBtn");
+  rentBtn.onclick = () => rentNow(id);
+  rentBtn.innerText = "Rent Now";
+  document.getElementById("directionBtn").onclick = () => openDirections(h.location);
+}
+function closeModal() {
+  document.getElementById("houseModal").style.display = "none";
+}
+
+
+/* ---------- Rent logic ---------- */
+function rentNow(id) {
+  let name = prompt("Enter your name:");
+  if (!name) return alert("Name required");
+  let phone = prompt("Enter your phone number (10 digits):");
+  if (!phone || phone.length !== 10 || isNaN(phone)) return alert("Valid 10-digit phone required");
+  let h = houses.find((x) => x.id === id);
+  h.requests.push({ name, phone });
+  alert(`Your request to rent "${h.title}" has been sent to ${h.owner}!`);
+  renderOwnerRequests();
+}
+
+
+/* ---------- Voice search ---------- */
+function voiceSearch() {
+  if (!("webkitSpeechRecognition" in window)) {
+    alert("Your browser does not support voice search.");
+    return;
+  }
+  let recognition = new webkitSpeechRecognition();
+  recognition.lang = "en-US";
+  recognition.start();
+  recognition.onresult = function (e) {
+    document.getElementById("searchInput").value = e.results[0][0].transcript;
+    renderHouses();
+  };
+}
+
+
+/* ---------- Directions ---------- */
+function openDirections(dest) {
+  if (!navigator.geolocation) {
+    alert("Geolocation is not supported by your browser.");
+    openMapWithDestinationOnly(dest);
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(
+    (position) => {
+      const origin = position.coords.latitude + "," + position.coords.longitude;
+      const destination = encodeURIComponent(dest);
+      const url = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${destination}`;
+      window.open(url, "_blank");
+    },
+    (error) => {
+      alert("Could not get your current location. Showing destination only.");
+      openMapWithDestinationOnly(dest);
+    }
+  );
+}
+function openMapWithDestinationOnly(dest) {
+  const url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(dest)}`;
+  window.open(url, "_blank");
+}
+
+
+/* ---------- OWNER FUNCTIONS ---------- */
+function renderOwnerHouses() {
+  let list = document.getElementById("ownerList");
+  list.innerHTML = "";
+  houses.filter((h) => h.owner === currentUser.name).forEach((h) => {
+    let statusColor = h.status === "available" ? "status-available" : h.status === "booked" ? "status-booked" : "status-closed";
+    let card = document.createElement("div");
+    card.className = "card";
+    card.innerHTML = `
+      <div style="position:relative;"><img src="${h.images && h.images.length ? h.images[0] : ''}" alt="${h.title}"/></div>
+      <div class="card-content">
+        <h3>${h.title}</h3>
+        <p>📍 ${h.location}</p>
+        <p>💰 Rs.${h.price}</p>
+        <p class="${statusColor}">Status: ${h.status}</p>
+      </div>
+      <div class="card-footer">
+        <button class="btn btn-primary">Edit</button>
+        <button class="btn btn-danger">Delete</button>
+      </div>
+    `;
+    // edit
+    card.querySelector('.btn-primary').addEventListener('click', (ev) => { ev.stopPropagation(); editHouse(h.id); });
+    // delete
+    card.querySelector('.btn-danger').addEventListener('click', (ev) => { ev.stopPropagation(); deleteHouse(h.id); });
+    // image click -> viewer
+    let img = card.querySelector('img');
+    img.style.cursor = 'pointer';
+    img.addEventListener('click', (ev) => { ev.stopPropagation(); openImageViewer(h.id, 0); });
+
+
+    list.appendChild(card);
+  });
+}
+function showOwnerForm() {
+  document.getElementById("ownerForm").classList.toggle("hidden");
+  document.getElementById("editHouseId").value = "";
+  document.getElementById("houseTitle").value = "";
+  document.getElementById("houseLocation").value = "";
+  document.getElementById("housePrice").value = "";
+  document.getElementById("houseDesc").value = "";
+  document.getElementById("houseStatus").value = "available";
+  document.getElementById("houseFileImage").value = "";
+  uploadedImages = [];
+  renderImagePreviews();
+}
+
+
+/* Preview uploaded images with remove buttons */
+function previewAndUploadImages(input) {
+  if (!uploadedImages) uploadedImages = [];
+  Array.from(input.files).forEach(file => {
+    let reader = new FileReader();
+    reader.onload = function(e) {
+      uploadedImages.push(e.target.result);
+      renderImagePreviews();
+    };
+    reader.readAsDataURL(file);
+  });
+}
+function renderImagePreviews() {
+  let preview = document.getElementById("imagePreview");
+  preview.innerHTML = "";
+  uploadedImages.forEach((src, index) => {
+    let container = document.createElement("div");
+    container.style.position = "relative";
+    container.style.display = "inline-block";
+
+
+    let img = document.createElement("img");
+    img.src = src;
+
+
+    let removeBtn = document.createElement("span");
+    removeBtn.innerText = "×";
+    removeBtn.title = "Remove image";
+
+
+    removeBtn.onclick = (e) => {
+      e.stopPropagation();
+      uploadedImages.splice(index, 1);
+      renderImagePreviews();
+    };
+
+
+    container.appendChild(img);
+    container.appendChild(removeBtn);
+    preview.appendChild(container);
+  });
+}
+
+
+/* Edit house */
+function editHouse(id) {
+  let h = houses.find((x) => x.id === id);
+  if (!h) return;
+  document.getElementById("ownerForm").classList.remove("hidden");
+  document.getElementById("editHouseId").value = h.id;
+  document.getElementById("houseTitle").value = h.title;
+  document.getElementById("houseLocation").value = h.location;
+  document.getElementById("housePrice").value = h.price;
+  document.getElementById("houseDesc").value = h.desc;
+  document.getElementById("houseStatus").value = h.status;
+  uploadedImages = h.images.slice();
+  renderImagePreviews();
+  document.getElementById("houseFileImage").value = "";
+}
+
+
+/* Save or update house */
+function saveHouse() {
+  let id = document.getElementById("editHouseId").value;
+  let t = document.getElementById("houseTitle").value.trim();
+  let l = document.getElementById("houseLocation").value.trim();
+  let p = document.getElementById("housePrice").value.trim();
+  let d = document.getElementById("houseDesc").value.trim();
+  let s = document.getElementById("houseStatus").value;
+  if (!t || !l || !p || !d || !s || uploadedImages.length === 0) {
+    alert("Please fill all fields and upload at least one image.");
+    return;
+  }
+  if (id) {
+    // update existing
+    let h = houses.find((x) => x.id == id);
+    h.title = t;
+    h.location = l;
+    h.price = Number(p);
+    h.desc = d;
+    h.status = s;
+    h.images = uploadedImages.slice();
+  } else {
+    // add new
+    let newId = houses.length ? houses[houses.length - 1].id + 1 : 1;
+    houses.push({
+      id: newId,
+      title: t,
+      location: l,
+      price: Number(p),
+      desc: d,
+      status: s,
+      images: uploadedImages.slice(),
+      owner: currentUser.name,
+      requests: []
+    });
+  }
+  alert("House saved!");
+  document.getElementById("ownerForm").classList.add("hidden");
+  renderOwnerHouses();
+  renderOwnerRequests();
+}
+
+
+/* Delete house */
+function deleteHouse(id) {
+  if (confirm("Are you sure you want to delete this house?")) {
+    houses = houses.filter((h) => h.id !== id);
+    renderOwnerHouses();
+    renderOwnerRequests();
+  }
+}
+
+
+/* Render owner requests */
+function renderOwnerRequests() {
+  let reqs = document.getElementById("requestList");
+  reqs.innerHTML = "";
+  houses.filter((h) => h.owner === currentUser.name).forEach((h) => {
+    if (h.requests.length) {
+      let div = document.createElement("div");
+      div.className = "request-list";
+      div.innerHTML = `<b>${h.title}</b>`;
+      h.requests.forEach((r) => {
+        div.innerHTML += `<p>${r.name} - ${r.phone}</p>`;
+      });
+      reqs.appendChild(div);
+    }
+  });
+}
+
+
+/* ---------- Image Viewer (full-screen) ---------- */
+function openImageViewer(houseId, imgIndex) {
+  let h = houses.find(x => x.id === houseId);
+  if (!h || !h.images || h.images.length === 0) return alert('No images to show.');
+  viewerState.houseId = houseId;
+  viewerState.images = h.images.slice();
+  viewerState.index = (imgIndex >= 0 && imgIndex < viewerState.images.length) ? imgIndex : 0;
+
+
+  // update viewer UI
+  const viewer = document.getElementById('imageViewerPage');
+  const imgEl = document.getElementById('viewerFullImg');
+  const meta = document.getElementById('viewerMeta');
+  imgEl.src = viewerState.images[viewerState.index];
+  meta.innerText = `${h.title} — Image ${viewerState.index + 1} of ${viewerState.images.length}`;
+
+
+  // show viewer, hide other pages
+  document.getElementById('searcherPage').classList.add('hidden');
+  document.getElementById('ownerPage').classList.add('hidden');
+  document.getElementById('imageViewerPage').style.display = 'flex';
+  document.getElementById('imageViewerPage').classList.remove('hidden');
+
+
+  // keyboard navigation
+  document.addEventListener('keydown', viewerKeyHandler);
+}
+function updateViewerImage() {
+  const imgEl = document.getElementById('viewerFullImg');
+  const meta = document.getElementById('viewerMeta');
+  let h = houses.find(x => x.id === viewerState.houseId);
+  if (!h) return;
+  imgEl.src = viewerState.images[viewerState.index];
+  meta.innerText = `${h.title} — Image ${viewerState.index + 1} of ${viewerState.images.length}`;
+}
+function prevViewerImage() {
+  if (!viewerState.images || viewerState.images.length === 0) return;
+  viewerState.index = (viewerState.index - 1 + viewerState.images.length) % viewerState.images.length;
+  updateViewerImage();
+}
+function nextViewerImage() {
+  if (!viewerState.images || viewerState.images.length === 0) return;
+  viewerState.index = (viewerState.index + 1) % viewerState.images.length;
+  updateViewerImage();
+}
+function exitImageViewer() {
+  // hide viewer and show searcher (default behavior: go back to searcher page)
+  document.getElementById('imageViewerPage').style.display = 'none';
+  document.getElementById('imageViewerPage').classList.add('hidden');
+
+
+  // show appropriate dashboard depending on signed-in role
+  if (currentUser && currentUser.type === 'owner') {
+    document.getElementById('ownerPage').classList.remove('hidden');
+    renderOwnerHouses();
+    renderOwnerRequests();
+  } else {
+    document.getElementById('searcherPage').classList.remove('hidden');
+    renderHouses();
+  }
+
+
+  // remove keyboard handler
+  document.removeEventListener('keydown', viewerKeyHandler);
+}
+function viewerKeyHandler(e) {
+  if (e.key === 'ArrowLeft') prevViewerImage();
+  if (e.key === 'ArrowRight') nextViewerImage();
+  if (e.key === 'Escape') exitImageViewer();
+}
+
+
+/* ---------- Helper filter/sort (kept for potential quick use) ---------- */
+function setFilter(val) {
+  document.getElementById('categorySelect').value = val;
+  renderHouses();
+}
+function setSort(val) {
+  document.getElementById('sortPrice').value = val;
+  renderHouses();
+}
+
+
+/* ---------- Example seed data (optional) ---------- */
+/* If you want to see some sample houses by default, uncomment and load sample houses here.
+   For now, leave houses empty so owners can add them via the owner form.
+*/
+/*
+houses = [
+  {
+    id:1, title:"Cozy 2BHK near Park", location:"Banjara Hills", price:12000, desc:"Well-ventilated 2BHK with balcony.", status:"available",
+    images:["https://picsum.photos/id/1018/1000/600","https://picsum.photos/id/1015/1000/600"], owner:"owner1", requests:[]
+  },
+  {
+    id:2, title:"Studio Apartment", location:"Madhapur", price:8000, desc:"Compact studio apartment, good for single.", status:"available",
+    images:["https://picsum.photos/id/1011/1000/600"], owner:"owner2", requests:[]
+  }
+];
+*/
+
+
+/* ---------- End of script ---------- */
+</script>
+
+
+</body>
+</html>
